@@ -1,6 +1,6 @@
 name: Alami
 description: A finger chooser app with emoji and funny sounds
-version: 1.0.0+1
+version: 1.0.0+3
 publish_to: "none"
 
 environment:
@@ -13,16 +13,22 @@ dependencies:
   vibration: ^1.7.5
 
 dev_dependencies:
+  flutter_launcher_icons: ^0.13.1
   flutter_test:
     sdk: flutter
+
+flutter_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/app_icon.png"
 
 flutter:
   uses-material-design: true
 
   assets:
     - assets/sounds/winner.m4a
-    - assets/sounds/1.m4a
-    - assets/sounds/2.m4a
-    - assets/sounds/3.m4a
-    - assets/sounds/4.m4a
-    - assets/sounds/5.m4a
+    - assets/sounds/10.m4a
+    - assets/sounds/6.m4a
+    - assets/sounds/7.m4a
+    - assets/sounds/8.m4a
+    - assets/sounds/9.m4a

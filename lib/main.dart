@@ -4,13 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:vibration/vibration.dart';
 
-void main() => runApp(Chwazi3DApp());
+void main() => runApp(Alami());
 
-class Chwazi3DApp extends StatelessWidget {
+class Alami extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Chwazi 3D',
+      title: 'Alami',
       home: FingerChooser3D(),
       debugShowCheckedModeBanner: false,
     );
@@ -24,12 +24,11 @@ class FingerChooser3D extends StatefulWidget {
 
 class _FingerChooser3DState extends State<FingerChooser3D> {
   final List<String> soundFiles = [
-    'assets/sounds/1.m4a',
-    'assets/sounds/2.m4a',
-    'assets/sounds/3.m4a',
-    'assets/sounds/4.m4a',
-    'assets/sounds/5.m4a',
-    'assets/sounds/winner.m4a',
+    'assets/sounds/6.m4a',
+    'assets/sounds/7.m4a',
+    'assets/sounds/8.m4a',
+    'assets/sounds/9.m4a',
+    'assets/sounds/10.m4a',
   ];
   final Map<int, Offset> activeFingers = {};
   final Set<int> selectedFingerIds = {};
@@ -152,7 +151,7 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
                     left: 0,
                     right: 0,
                     child: Text(
-                      "Yalla BARSHHHHH",
+                      "Yalla",
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: Colors.white,
