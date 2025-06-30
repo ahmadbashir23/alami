@@ -30,20 +30,47 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
     'assets/sounds/9.m4a',
     'assets/sounds/10.m4a',
   ];
+
   final Map<int, Offset> activeFingers = {};
+  final Map<int, DateTime> fingerTimestamps = {};
   final Set<int> selectedFingerIds = {};
+  final Set<int> eliminatedFingerIds = {};
   final AudioPlayer _audioPlayer = AudioPlayer();
   Timer? _selectionTimer;
   int fingersToSelect = 2;
+  String gameMode = 'random'; // random, first, elimination
 
   void _startSelectionTimer() {
     _selectionTimer?.cancel();
     _selectionTimer = Timer(Duration(seconds: 2), () async {
       if (activeFingers.isNotEmpty) {
-        final ids = activeFingers.keys.toList()..shuffle();
+        List<int> ids = activeFingers.keys.toList();
+        List<int> selected = [];
+
+        if (gameMode == 'first') {
+          final sorted = fingerTimestamps.entries.toList()
+            ..sort((a, b) => a.value.compareTo(b.value));
+          selected = sorted.take(fingersToSelect).map((e) => e.key).toList();
+        } else if (gameMode == 'elimination') {
+          final remaining = ids
+              .where((id) => !eliminatedFingerIds.contains(id))
+              .toList();
+          if (remaining.length > 1) {
+            remaining.shuffle();
+            int eliminated = remaining.first;
+            eliminatedFingerIds.add(eliminated);
+          }
+          selected = ids
+              .where((id) => !eliminatedFingerIds.contains(id))
+              .toList();
+        } else {
+          ids.shuffle();
+          selected = ids.take(min(fingersToSelect, ids.length)).toList();
+        }
+
         setState(() {
           selectedFingerIds.clear();
-          selectedFingerIds.addAll(ids.take(min(fingersToSelect, ids.length)));
+          selectedFingerIds.addAll(selected);
         });
 
         try {
@@ -54,9 +81,8 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
           print("Audio error: $e");
         }
 
-        // ✅ VIBRATION after winner selection
         if (await Vibration.hasVibrator() ?? false) {
-          Vibration.vibrate(duration: 400); // Vibration for 400ms
+          Vibration.vibrate(duration: 400);
         }
       }
     });
@@ -66,6 +92,7 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
     if (details is PointerDownEvent) {
       setState(() {
         activeFingers[details.pointer] = details.position;
+        fingerTimestamps[details.pointer] = DateTime.now();
         selectedFingerIds.clear();
         _startSelectionTimer();
       });
@@ -78,13 +105,15 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
       Future.delayed(Duration(seconds: 1), () {
         setState(() {
           activeFingers.remove(pointerId);
+          fingerTimestamps.remove(pointerId);
           selectedFingerIds.clear();
+          eliminatedFingerIds.remove(pointerId);
         });
       });
     }
   }
 
-  Widget _buildFingerCircle(Offset position, bool isWinner) {
+  Widget _buildFingerCircle(Offset position, bool isWinner, bool isEliminated) {
     return Positioned(
       left: position.dx - 60,
       top: position.dy - 60,
@@ -93,7 +122,13 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
         width: 120,
         height: 120,
         decoration: BoxDecoration(
-          gradient: isWinner
+          gradient: isEliminated
+              ? RadialGradient(
+                  colors: [Colors.red.shade200, Colors.red.shade800],
+                  center: Alignment.center,
+                  radius: 0.9,
+                )
+              : isWinner
               ? RadialGradient(
                   colors: [Colors.greenAccent, Colors.green],
                   center: Alignment(-0.2, -0.2),
@@ -114,7 +149,11 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
           ],
         ),
         child: Center(
-          child: isWinner ? Text('😊', style: TextStyle(fontSize: 120)) : null,
+          child: isWinner
+              ? Text('😊', style: TextStyle(fontSize: 48))
+              : isEliminated
+              ? Icon(Icons.close, color: Colors.white, size: 48)
+              : null,
         ),
       ),
     );
@@ -144,7 +183,14 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
                 children: [
                   ...activeFingers.entries.map((entry) {
                     final isWinner = selectedFingerIds.contains(entry.key);
-                    return _buildFingerCircle(entry.value, isWinner);
+                    final isEliminated = eliminatedFingerIds.contains(
+                      entry.key,
+                    );
+                    return _buildFingerCircle(
+                      entry.value,
+                      isWinner,
+                      isEliminated,
+                    );
                   }),
                   Positioned(
                     top: 40,
@@ -184,6 +230,34 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
                       });
                     },
                   ),
+                  SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text('Mode: ', style: TextStyle(color: Colors.white)),
+                      DropdownButton<String>(
+                        dropdownColor: Colors.black,
+                        value: gameMode,
+                        onChanged: (String? newValue) {
+                          if (newValue != null) {
+                            setState(() {
+                              gameMode = newValue;
+                              eliminatedFingerIds.clear();
+                            });
+                          }
+                        },
+                        items: ['random', 'first', 'elimination'].map((mode) {
+                          return DropdownMenuItem<String>(
+                            value: mode,
+                            child: Text(
+                              mode.toUpperCase(),
+                              style: TextStyle(color: Colors.white),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -197,6 +271,8 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
           setState(() {
             activeFingers.clear();
             selectedFingerIds.clear();
+            fingerTimestamps.clear();
+            eliminatedFingerIds.clear();
           });
         },
       ),
