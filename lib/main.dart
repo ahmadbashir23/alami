@@ -74,8 +74,13 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
         });
 
         try {
-          final randomSound = soundFiles[Random().nextInt(soundFiles.length)];
-          await _audioPlayer.setAsset(randomSound);
+          String soundToPlay;
+          if (gameMode == 'random' && fingersToSelect == 2) {
+            soundToPlay = 'assets/sounds/7.m4a';
+          } else {
+            soundToPlay = soundFiles[Random().nextInt(soundFiles.length)];
+          }
+          await _audioPlayer.setAsset(soundToPlay);
           await _audioPlayer.play();
         } catch (e) {
           print("Audio error: $e");
