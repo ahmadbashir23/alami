@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:vibration/vibration.dart';
@@ -19,8 +20,15 @@ class Alami extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Alami',
-      home: FingerChooser3D(),
       debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Color(0xFF6C63FF),
+          brightness: Brightness.dark,
+        ),
+      ),
+      home: FingerChooser3D(),
     );
   }
 }
@@ -31,8 +39,11 @@ class FingerChooser3D extends StatefulWidget {
 }
 
 class _FingerChooser3DState extends State<FingerChooser3D> {
-  late BannerAd _bannerAd;
-  bool _isBannerAdReady = false;
+  // State for game mode toggle buttons
+  List<bool> _modeSelections = [true, false, false];
+  // TEMPORARY DISABLING ADS
+  //  late BannerAd _bannerAd;
+  //  bool _isBannerAdReady = false;
   List<String> soundFiles = [
     'assets/sounds/6.m4a',
     'assets/sounds/7.m4a',
@@ -80,8 +91,8 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
           _isRecording = false;
           if (path != null) {
             soundFiles.add(path);
-            // Also enqueue new custom recordings
-            _remainingSounds.add(path);
+            // Also enqueue new custom recordings at front
+            _remainingSounds.insert(0, path);
           }
         });
         ScaffoldMessenger.of(
@@ -126,30 +137,33 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
   @override
   void initState() {
     super.initState();
-    _bannerAd = BannerAd(
-      adUnitId: 'ca-app-pub-9642174538864145/4375804175', // test ad unit
-      request: AdRequest(),
-      size: AdSize.largeBanner,
-      listener: BannerAdListener(
-        onAdLoaded: (_) {
-          setState(() {
-            _isBannerAdReady = true;
-          });
-        },
-        onAdFailedToLoad: (ad, error) {
-          ad.dispose();
-        },
-      ),
-    )..load();
+    // TEMP: disable banner ad
+    // _bannerAd = BannerAd(
+    //   adUnitId: 'ca-app-pub-9642174538864145/4375804175', // test ad unit
+    //   request: AdRequest(),
+    //   size: AdSize.largeBanner,
+    //   listener: BannerAdListener(
+    //     onAdLoaded: (_) {
+    //       setState(() {
+    //         _isBannerAdReady = true;
+    //       });
+    //     },
+    //     onAdFailedToLoad: (ad, error) {
+    //       ad.dispose();
+    //     },
+    //   ),
+    // )..load();
     // Load rewarded ad for unlocking recording
-    _loadRewardedAd();
+    //TEMPORARLY DISABLING ADS
+    // _loadRewardedAd();
     // Load and include saved recordings
     _remainingSounds = List.from(soundFiles);
     _loadSavedRecordings().then((_) {
       setState(() => _remainingSounds.shuffle());
     });
     // Load interstitial ad for after 3 sounds
-    _loadInterstitialAd();
+    //TEMPORARLY DISABLING ADS
+    //_loadInterstitialAd();
   }
 
   // ─── LOAD A REWARDED AD ──────────────────────────────────────────────
@@ -290,7 +304,8 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
                           _audioPlayer.setVolume(_previousVolume);
                         },
                       );
-                  _interstitialAd!.show();
+                  //TEMPORARY DISABLING ADS
+                  //_interstitialAd!.show();
                 }
               });
         } catch (e) {
@@ -341,48 +356,71 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
     }
   }
 
-  Widget _buildFingerCircle(Offset position, bool isWinner, bool isEliminated) {
+  // Colors for each finger based on its pointer ID
+  final List<Color> _fingerColors = [
+    Colors.red,
+    Colors.blue,
+    Colors.green,
+    Colors.orange,
+    Colors.purple,
+    Colors.teal,
+    Colors.yellow,
+    Colors.pink,
+  ];
+
+  Widget _buildFingerCircle(
+    int id,
+    Offset position,
+    bool isWinner,
+    bool isEliminated,
+  ) {
+    final baseColor = _fingerColors[id % _fingerColors.length];
     return Positioned(
       left: position.dx - 60,
       top: position.dy - 60,
-      child: AnimatedContainer(
-        duration: Duration(milliseconds: 300),
-        width: 120,
-        height: 120,
-        decoration: BoxDecoration(
-          gradient: isEliminated
-              ? RadialGradient(
-                  colors: [Colors.red.shade200, Colors.red.shade800],
-                  center: Alignment.center,
-                  radius: 0.9,
-                )
-              : isWinner
-              ? RadialGradient(
-                  colors: [Colors.greenAccent, Colors.green],
-                  center: Alignment(-0.2, -0.2),
-                  radius: 0.9,
-                )
-              : RadialGradient(
-                  colors: [Colors.grey.shade300, Colors.grey.shade900],
-                  center: Alignment.topLeft,
-                  radius: 0.9,
-                ),
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.6),
-              blurRadius: 10,
-              offset: Offset(4, 4),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // Outer circle
+          Container(
+            width: 120,
+            height: 120,
+            decoration: BoxDecoration(
+              color: baseColor.withOpacity(0.3),
+              shape: BoxShape.circle,
             ),
-          ],
-        ),
-        child: Center(
-          child: isWinner
-              ? Text('😊', style: TextStyle(fontSize: 48))
-              : isEliminated
-              ? Icon(Icons.close, color: Colors.white, size: 48)
-              : null,
-        ),
+          ),
+          // Middle circle
+          Container(
+            width: 90,
+            height: 90,
+            decoration: BoxDecoration(
+              color: baseColor.withOpacity(0.6),
+              shape: BoxShape.circle,
+            ),
+          ),
+          // Inner circle
+          Container(
+            width: 60,
+            height: 60,
+            decoration: BoxDecoration(
+              color: baseColor,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.4),
+                  blurRadius: 6,
+                  offset: Offset(2, 2),
+                ),
+              ],
+            ),
+          ),
+          // Winner or elimination icon
+          if (isWinner)
+            Text('😊', style: TextStyle(fontSize: 32))
+          else if (isEliminated)
+            Icon(Icons.close, color: Colors.white, size: 32),
+        ],
       ),
     );
   }
@@ -400,45 +438,51 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
         ],
       ),
       content: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text("1. All players place one finger on the play area.\n"),
-            Text(
-              "2. After 2 seconds, the app will randomly select the winner(s).",
-            ),
-            SizedBox(height: 12),
-            Text("Game Modes:", style: TextStyle(fontWeight: FontWeight.bold)),
-            Text(
-              "• Random: Randomly selects the specified number of winners.\n"
-              "• First: Picks the first fingers placed.\n"
-              "• Elimination: One finger is eliminated each round until one winner remains.",
-            ),
-            SizedBox(height: 14),
-            Text("Tips:", style: TextStyle(fontWeight: FontWeight.bold)),
-            Text(
-              "• Adjust number of winners with the slider (except in elimination mode).\n"
-              "• You’ll see a warning if not enough fingers are placed.\n"
-              "• Use different game modes for variety!",
-            ),
-            SizedBox(height: 14),
-            Text(
-              "Add your own voice:",
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            Text(
-              "• Tap the Record button to record custom audio.\n"
-              "• Your recording will play alongside preset sounds.",
-            ),
-            SizedBox(height: 14),
-            Text(
-              "Enjoy playing with friends!",
-              style: TextStyle(
-                fontStyle: FontStyle.italic,
-                color: Colors.deepPurple,
+        child: DefaultTextStyle(
+          style: TextStyle(color: Colors.deepPurple),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text("1. All players place one finger on the play area.\n"),
+              Text(
+                "2. After 2 seconds, the app will randomly select the winner(s).",
               ),
-            ),
-          ],
+              SizedBox(height: 12),
+              Text(
+                "Game Modes:",
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              Text(
+                "• Random: Randomly selects the specified number of winners.\n"
+                "• First: Picks the first fingers placed.\n"
+                "• Elimination: One finger is eliminated each round until one winner remains.",
+              ),
+              SizedBox(height: 14),
+              Text("Tips:", style: TextStyle(fontWeight: FontWeight.bold)),
+              Text(
+                "• Adjust number of winners with the slider (except in elimination mode).\n"
+                "• You’ll see a warning if not enough fingers are placed.\n"
+                "• Use different game modes for variety!",
+              ),
+              SizedBox(height: 14),
+              Text(
+                "Add your own voice:",
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              Text(
+                "• Tap the Record button to record custom audio.\n"
+                "• Your recording will play alongside preset sounds.",
+              ),
+              SizedBox(height: 14),
+              Text(
+                "Enjoy playing with friends!",
+                style: TextStyle(
+                  fontStyle: FontStyle.italic,
+                  color: Colors.deepPurple,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
       actions: [
@@ -455,14 +499,15 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
   void dispose() {
     _selectionTimer?.cancel();
     _audioPlayer.dispose();
-    _bannerAd.dispose();
+    //TEMPORARY DISABLING ADS
+    // _bannerAd.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: Theme.of(context).colorScheme.background,
       body: Center(
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: 600),
@@ -482,19 +527,24 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
                         child: Stack(
                           key: _playAreaKey,
                           children: [
-                            ...activeFingers.entries.map((entry) {
-                              final isWinner = selectedFingerIds.contains(
-                                entry.key,
-                              );
-                              final isEliminated = eliminatedFingerIds.contains(
-                                entry.key,
-                              );
-                              return _buildFingerCircle(
-                                entry.value,
-                                isWinner,
-                                isEliminated,
-                              );
-                            }).toList(),
+                            ...activeFingers.entries
+                                .where(
+                                  (entry) =>
+                                      selectedFingerIds.isEmpty ||
+                                      selectedFingerIds.contains(entry.key),
+                                )
+                                .map((entry) {
+                                  final isWinner = selectedFingerIds.contains(
+                                    entry.key,
+                                  );
+                                  return _buildFingerCircle(
+                                    entry.key,
+                                    entry.value,
+                                    isWinner,
+                                    false,
+                                  );
+                                })
+                                .toList(),
                           ],
                         ),
                       ),
@@ -551,7 +601,7 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
                     // 3. Configuration bar aligned right (bottom right)
                     Container(
                       width: double.infinity,
-                      color: Colors.black,
+                      color: Theme.of(context).colorScheme.surface,
                       padding: const EdgeInsets.only(
                         top: 10,
                         left: 20,
@@ -561,51 +611,96 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
+                          // Game mode toggle buttons with gradient background
                           Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
                             decoration: BoxDecoration(
-                              color: Colors.deepPurple,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: DropdownButtonHideUnderline(
-                              child: DropdownButton<String>(
-                                value: gameMode,
-                                dropdownColor: Colors.deepPurple,
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 16,
-                                ),
-                                onChanged: (String? newValue) {
-                                  if (newValue != null) {
-                                    setState(() {
-                                      gameMode = newValue;
-                                      eliminatedFingerIds.clear();
-                                      if (gameMode == 'elimination') {
-                                        fingersToSelect = 1;
-                                      }
-                                    });
-                                  }
-                                },
-                                items: ['random', 'first', 'elimination'].map((
-                                  mode,
-                                ) {
-                                  return DropdownMenuItem<String>(
-                                    value: mode,
-                                    child: Text(mode.toUpperCase()),
-                                  );
-                                }).toList(),
+                              gradient: LinearGradient(
+                                colors: [Color(0xFF6C63FF), Color(0xFF00C8B3)],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
                               ),
+                              borderRadius: BorderRadius.circular(16),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black26,
+                                  blurRadius: 8,
+                                  offset: Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: ToggleButtons(
+                              isSelected: _modeSelections,
+                              onPressed: (index) {
+                                setState(() {
+                                  // Update toggle selection
+                                  for (
+                                    int i = 0;
+                                    i < _modeSelections.length;
+                                    i++
+                                  ) {
+                                    _modeSelections[i] = i == index;
+                                  }
+                                  // Set game mode
+                                  gameMode = [
+                                    'random',
+                                    'first',
+                                    'elimination',
+                                  ][index];
+                                  eliminatedFingerIds.clear();
+                                  if (gameMode == 'elimination') {
+                                    fingersToSelect = 1;
+                                  }
+                                });
+                              },
+                              borderRadius: BorderRadius.circular(16),
+                              fillColor: Theme.of(context).colorScheme.primary,
+                              selectedColor: Theme.of(
+                                context,
+                              ).colorScheme.onPrimary,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                              splashColor: Theme.of(
+                                context,
+                              ).colorScheme.primaryContainer,
+                              borderColor: Theme.of(
+                                context,
+                              ).colorScheme.primary,
+                              selectedBorderColor: Theme.of(
+                                context,
+                              ).colorScheme.primary,
+                              borderWidth: 2,
+                              children: [
+                                Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 12),
+                                  child: Text(
+                                    'Random',
+                                    style: TextStyle(fontSize: 14),
+                                  ),
+                                ),
+                                Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 12),
+                                  child: Text(
+                                    'First',
+                                    style: TextStyle(fontSize: 14),
+                                  ),
+                                ),
+                                Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 12),
+                                  child: Text(
+                                    'Elimination',
+                                    style: TextStyle(fontSize: 14),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                           AnimatedScale(
                             scale: _isRecording ? 1.2 : 1.0,
                             duration: Duration(milliseconds: 300),
-                            child: ElevatedButton.icon(
+                            child: RawMaterialButton(
                               onPressed: () async {
+                                // existing onPressed logic remains unchanged
                                 if (!_isRecordUnlocked) {
                                   // Ask the user if they want to watch an ad
                                   final bool? unlock = await showDialog<bool>(
@@ -613,7 +708,8 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
                                     builder: (context) => AlertDialog(
                                       title: Text('Unlock Recording'),
                                       content: Text(
-                                        'Watch a video to unlock recording?',
+                                        //'Watch a video to unlock recording?',
+                                        'Press again to start recording',
                                       ),
                                       actions: [
                                         TextButton(
@@ -656,34 +752,29 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
                                                   );
                                                 },
                                           );
+                                      // DISABLING TEMPORARY ADS
+                                      /*
                                       _rewardedAd!.show(
                                         onUserEarnedReward: (ad, reward) {
-                                          setState(
-                                            () => _isRecordUnlocked = true,
-                                          );
-                                          ScaffoldMessenger.of(
-                                            context,
-                                          ).showSnackBar(
-                                            SnackBar(
-                                              content: Text(
-                                                'Recording unlocked!',
-                                              ),
-                                            ),
-                                          );
+                                          setState(() => _isRecordUnlocked = true);
+                                          // ScaffoldMessenger.of(context).showSnackBar(
+                                          //   SnackBar(content: Text('Recording unlocked!')),
+                                          // );
                                         },
                                       );
+                                      */
                                     } else {
                                       // Ad failed or not ready: unlock recording anyway
                                       setState(() => _isRecordUnlocked = true);
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            'Ad failed to load; recording unlocked!',
-                                          ),
-                                        ),
-                                      );
+                                      //ScaffoldMessenger.of(
+                                      //  context,
+                                      //).showSnackBar(
+                                      //SnackBar(
+                                      //content: Text(
+                                      // 'Ad failed to load; recording unlocked!',
+                                      //  ),
+                                      // ),
+                                      //);
                                     }
                                   } else {
                                     // User declined: return to home screen
@@ -695,36 +786,20 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
                                   _toggleRecording();
                                 }
                               },
-                              icon: Icon(_isRecording ? Icons.stop : Icons.mic),
-                              label: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text('Add your voice'),
-                                  SizedBox(width: 4),
-                                  Icon(Icons.auto_awesome, size: 16),
-                                ],
-                              ),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: _isRecording
-                                    ? Colors.red
-                                    : Colors.deepPurple,
-                                foregroundColor: Colors.white,
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
+                              fillColor: _isRecording
+                                  ? Theme.of(context).colorScheme.error
+                                  : Theme.of(context).colorScheme.primary,
+                              constraints: BoxConstraints.tight(Size(60, 60)),
+                              shape: CircleBorder(),
+                              child: Icon(
+                                _isRecording ? Icons.stop : Icons.mic,
+                                color: Colors.white,
+                                size: 28,
                               ),
                             ),
                           ),
                           SizedBox(width: 16),
-                          IconButton(
-                            icon: Icon(
-                              Icons.edit,
-                              color: Theme.of(context).colorScheme.secondary,
-                            ),
+                          RawMaterialButton(
                             onPressed: () {
                               Navigator.of(context).push(
                                 MaterialPageRoute(
@@ -740,6 +815,14 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
                                 ),
                               );
                             },
+                            fillColor: Theme.of(context).colorScheme.primary,
+                            constraints: BoxConstraints.tight(Size(60, 60)),
+                            shape: CircleBorder(),
+                            child: Icon(
+                              Icons.edit,
+                              color: Colors.white,
+                              size: 28,
+                            ),
                           ),
                         ],
                       ),
@@ -779,12 +862,13 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
                   ],
                 ),
               ),
-              if (_isBannerAdReady)
-                Container(
-                  height: _bannerAd.size.height.toDouble(),
-                  width: _bannerAd.size.width.toDouble(),
-                  child: AdWidget(ad: _bannerAd),
-                ),
+              // DISABLED BANNERs TEMPORARLY
+              //if (_isBannerAdReady)
+              //  Container(
+              //    height: _bannerAd.size.height.toDouble(),
+              //    width: _bannerAd.size.width.toDouble(),
+              //    child: AdWidget(ad: _bannerAd),
+              //  ),
             ],
           ),
         ),
@@ -796,7 +880,7 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
           alignment: Alignment.topRight,
           child: FloatingActionButton(
             mini: true,
-            backgroundColor: Colors.deepPurple,
+            backgroundColor: Theme.of(context).colorScheme.secondary,
             child: Icon(Icons.help_outline, color: Colors.white),
             onPressed: () {
               showDialog(
