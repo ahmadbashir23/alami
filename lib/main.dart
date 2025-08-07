@@ -45,8 +45,8 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
   // State for game mode toggle buttons
   List<bool> _modeSelections = [true, false, false];
   // TEMPORARY DISABLING ADS
-  //  late BannerAd _bannerAd;
-  //  bool _isBannerAdReady = false;
+  late BannerAd _bannerAd;
+  bool _isBannerAdReady = false;
   List<String> soundFiles = [
     'assets/sounds/6.m4a',
     'assets/sounds/7.m4a',
@@ -141,24 +141,24 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
   void initState() {
     super.initState();
     // TEMP: disable banner ad
-    // _bannerAd = BannerAd(
-    //   adUnitId: 'ca-app-pub-9642174538864145/4375804175', // test ad unit
-    //   request: AdRequest(),
-    //   size: AdSize.largeBanner,
-    //   listener: BannerAdListener(
-    //     onAdLoaded: (_) {
-    //       setState(() {
-    //         _isBannerAdReady = true;
-    //       });
-    //     },
-    //     onAdFailedToLoad: (ad, error) {
-    //       ad.dispose();
-    //     },
-    //   ),
-    // )..load();
+    _bannerAd = BannerAd(
+      adUnitId: 'ca-app-pub-9642174538864145/4375804175', // test ad unit
+      request: AdRequest(),
+      size: AdSize.largeBanner,
+      listener: BannerAdListener(
+        onAdLoaded: (_) {
+          setState(() {
+            _isBannerAdReady = true;
+          });
+        },
+        onAdFailedToLoad: (ad, error) {
+          ad.dispose();
+        },
+      ),
+    )..load();
     // Load rewarded ad for unlocking recording
     //TEMPORARLY DISABLING ADS
-    // _loadRewardedAd();
+    _loadRewardedAd();
     // Load and include saved recordings
     _remainingSounds = List.from(soundFiles);
     _loadSavedRecordings().then((_) {
@@ -166,7 +166,7 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
     });
     // Load interstitial ad for after 3 sounds
     //TEMPORARLY DISABLING ADS
-    //_loadInterstitialAd();
+    _loadInterstitialAd();
   }
 
   // ─── LOAD A REWARDED AD ──────────────────────────────────────────────
@@ -308,7 +308,7 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
                         },
                       );
                   //TEMPORARY DISABLING ADS
-                  //_interstitialAd!.show();
+                  _interstitialAd!.show();
                 }
               });
         } catch (e) {
@@ -503,7 +503,7 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
     _selectionTimer?.cancel();
     _audioPlayer.dispose();
     //TEMPORARY DISABLING ADS
-    // _bannerAd.dispose();
+    _bannerAd.dispose();
     super.dispose();
   }
 
@@ -756,16 +756,16 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
                                                 },
                                           );
                                       // DISABLING TEMPORARY ADS
-                                      /*
                                       _rewardedAd!.show(
                                         onUserEarnedReward: (ad, reward) {
-                                          setState(() => _isRecordUnlocked = true);
+                                          setState(
+                                            () => _isRecordUnlocked = true,
+                                          );
                                           // ScaffoldMessenger.of(context).showSnackBar(
                                           //   SnackBar(content: Text('Recording unlocked!')),
                                           // );
                                         },
                                       );
-                                      */
                                     } else {
                                       // Ad failed or not ready: unlock recording anyway
                                       setState(() => _isRecordUnlocked = true);
@@ -866,12 +866,12 @@ class _FingerChooser3DState extends State<FingerChooser3D> {
                 ),
               ),
               // DISABLED BANNERs TEMPORARLY
-              //if (_isBannerAdReady)
-              //  Container(
-              //    height: _bannerAd.size.height.toDouble(),
-              //    width: _bannerAd.size.width.toDouble(),
-              //    child: AdWidget(ad: _bannerAd),
-              //  ),
+              if (_isBannerAdReady)
+                Container(
+                  height: _bannerAd.size.height.toDouble(),
+                  width: _bannerAd.size.width.toDouble(),
+                  child: AdWidget(ad: _bannerAd),
+                ),
             ],
           ),
         ),
