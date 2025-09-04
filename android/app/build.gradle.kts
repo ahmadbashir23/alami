@@ -16,10 +16,10 @@ plugins {
 android {
     signingConfigs {
     create("release") {
-        keyAlias = keystoreProperties["keyAlias"] as String
-        keyPassword = keystoreProperties["keyPassword"] as String
-        storeFile = file(keystoreProperties["storeFile"] as String)
-        storePassword = keystoreProperties["storePassword"] as String
+                        storePassword = keystoreProperties["storePassword"] as String
+                        keyPassword = keystoreProperties["keyPassword"] as String
+                        keyAlias = keystoreProperties["keyAlias"] as String
+                        storeFile = file(keystoreProperties["storeFile"] as String)
     }
 }
 
@@ -53,13 +53,14 @@ buildTypes {
         applicationId = "com.menalabz.my_app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        minSdk = 21
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
 }
+
 
 flutter {
     source = "../.."
